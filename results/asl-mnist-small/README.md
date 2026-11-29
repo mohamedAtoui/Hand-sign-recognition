@@ -34,8 +34,10 @@ uv run python -m handsigns.predict \
   --image examples/asl-mnist-A.jpg
 ```
 
-The [checkpoint manifest](checkpoint.json) identifies the prepared release asset
-and hashes. Until that asset is published, the command above regenerates it.
+The [published checkpoint release](https://github.com/mohamedAtoui/Hand-sign-recognition/releases/tag/asl-mnist-small-v1)
+and [manifest](checkpoint.json) identify the model and hashes. An anonymous
+GitHub download was hash-verified, extracted, loaded, and used for inference.
+The root README includes download commands; the command above retrains it.
 The included example is the first test manifest entry, not selected by quality;
 [its provenance and saved prediction](example.json) are recorded separately.
 

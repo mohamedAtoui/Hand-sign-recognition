@@ -37,6 +37,20 @@ source IDs and hashes; the run configuration is in `configs/asl-mnist-small.json
 Training reports learning curves, per-class precision/recall/F1, a confusion
 matrix, and every test prediction. Output directories cannot be overwritten.
 
+## Use the trained baseline
+
+The [v1 checkpoint release](https://github.com/mohamedAtoui/Hand-sign-recognition/releases/tag/asl-mnist-small-v1)
+contains the measured model. Download, verify, and predict without training:
+
+```bash
+mkdir -p outputs/pretrained
+curl -fL https://github.com/mohamedAtoui/Hand-sign-recognition/releases/download/asl-mnist-small-v1/asl-mnist-small-v1-checkpoint.tar.gz -o outputs/pretrained/checkpoint.tar.gz
+echo '8f1a7985695b75b7aa41588465b57d0657a4919409d84aca1b5866e82c8eb0b5  outputs/pretrained/checkpoint.tar.gz' | shasum -a 256 -c -
+tar -xzf outputs/pretrained/checkpoint.tar.gz -C outputs/pretrained
+uv run python -m handsigns.predict \
+  --checkpoint outputs/pretrained/classifier.keras --image examples/asl-mnist-A.jpg
+```
+
 ## Use your own data
 
 Create explicit partitions with matching class folders:
