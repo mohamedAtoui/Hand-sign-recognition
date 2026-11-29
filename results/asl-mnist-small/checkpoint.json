@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "prepared_not_published",
+  "status": "published",
   "tag": "asl-mnist-small-v1",
   "asset": "asl-mnist-small-v1-checkpoint.tar.gz",
   "archive_sha256": "8f1a7985695b75b7aa41588465b57d0657a4919409d84aca1b5866e82c8eb0b5",
@@ -10,5 +10,8 @@
   "source_revision": "91807bfe87f9b2260d4d91e7f1d95aaf0c5e5114",
   "config": "configs/asl-mnist-small.json",
   "report_sha256": "5cc48e5500cde1a13aa0795ba297d591cbe95a20f85fce69bcde4aad6e351a5b",
-  "expected_release_url": "https://github.com/mohamedAtoui/Hand-sign-recognition/releases/tag/asl-mnist-small-v1"
+  "release_url": "https://github.com/mohamedAtoui/Hand-sign-recognition/releases/tag/asl-mnist-small-v1",
+  "release_commit": "ef64fa89c804cfb3e74311dbdcca8136d8f08d9d",
+  "asset_url": "https://github.com/mohamedAtoui/Hand-sign-recognition/releases/download/asl-mnist-small-v1/asl-mnist-small-v1-checkpoint.tar.gz",
+  "verification": "Anonymous GitHub download matched archive/model SHA-256; extracted checkpoint loaded and predicted the included example."
 }
