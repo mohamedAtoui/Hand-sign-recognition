@@ -77,6 +77,8 @@ def run(data: Path, out: Path, epochs=10, batch_size=32, seed=7):
             ).strip(),
         },
         "manifest": partitions,
+        "dataset_source": (json.loads((data / "source.json").read_text())
+                           if (data / "source.json").exists() else None),
         "history": {
             key: [float(value) for value in values]
             for key, values in history.history.items()
