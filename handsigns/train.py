@@ -55,6 +55,21 @@ def run(data: Path, out: Path, epochs=10, batch_size=32, seed=7):
     confusion = tf.math.confusion_matrix(
         test_y, predictions, num_classes=len(labels)
     ).numpy()
+    per_class = {}
+    for index, label in enumerate(labels):
+        true_positive = int(confusion[index, index])
+        support = int(confusion[index].sum())
+        predicted_count = int(confusion[:, index].sum())
+        precision = true_positive / predicted_count if predicted_count else 0.0
+        recall = true_positive / support
+        per_class[label] = {
+            "support": support,
+            "precision": precision,
+            "recall": recall,
+            "f1": 2 * precision * recall / (precision + recall)
+            if precision + recall
+            else 0.0,
+        }
     report = {
         "schema_version": 1,
         "task": "static_image_classification",
@@ -77,8 +92,11 @@ def run(data: Path, out: Path, epochs=10, batch_size=32, seed=7):
             ).strip(),
         },
         "manifest": partitions,
-        "dataset_source": (json.loads((data / "source.json").read_text())
-                           if (data / "source.json").exists() else None),
+        "dataset_source": (
+            json.loads((data / "source.json").read_text())
+            if (data / "source.json").exists()
+            else None
+        ),
         "history": {
             key: [float(value) for value in values]
             for key, values in history.history.items()
@@ -86,6 +104,9 @@ def run(data: Path, out: Path, epochs=10, batch_size=32, seed=7):
         "test_count": len(test_y),
         "correct": int((predictions == test_y).sum()),
         "test_accuracy": float((predictions == test_y).mean()),
+        "majority_baseline_accuracy": float(np.bincount(test_y).max() / len(test_y)),
+        "macro_f1": float(np.mean([row["f1"] for row in per_class.values()])),
+        "class_metrics": per_class,
         "confusion_matrix": confusion.tolist(),
         "class_recall": {
             label: float(confusion[i, i] / confusion[i].sum())

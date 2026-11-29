@@ -15,9 +15,9 @@ def build_model(classes: int):
             tf.keras.layers.MaxPool2D(),
             tf.keras.layers.Conv2D(64, 3, padding="same", activation="relu"),
             tf.keras.layers.MaxPool2D(),
-        tf.keras.layers.Flatten(),
-        tf.keras.layers.Dense(64, activation="relu"),
-        tf.keras.layers.Dropout(0.2),
+            tf.keras.layers.Flatten(),
+            tf.keras.layers.Dense(64, activation="relu"),
+            tf.keras.layers.Dropout(0.2),
             tf.keras.layers.Dense(classes),
         ]
     )

@@ -32,9 +32,13 @@ def download(url, path):
             time.sleep(1 + attempt)
 
 
-def prepare(out, cache, seed=7, train_per_class=40, validation_per_class=10, test_per_class=20):
+def prepare(
+    out, cache, seed=7, train_per_class=40, validation_per_class=10, test_per_class=20
+):
     if (out / "source.json").exists():
-        raise FileExistsError("prepared data already exists; use a new output directory")
+        raise FileExistsError(
+            "prepared data already exists; use a new output directory"
+        )
     metadata = download(BASE_URL + "samples.json", cache / "samples.json")
     samples = json.loads(metadata)["samples"]
     labels = sorted({row["ground_truth"]["label"] for row in samples})
@@ -43,26 +47,57 @@ def prepare(out, cache, seed=7, train_per_class=40, validation_per_class=10, tes
     rng = random.Random(seed)
     selected = []
     for label in labels:
-        training = [row for row in samples if row["ground_truth"]["label"] == label and "train" in row["tags"]]
-        testing = [row for row in samples if row["ground_truth"]["label"] == label and "test" in row["tags"]]
+        training = [
+            row
+            for row in samples
+            if row["ground_truth"]["label"] == label and "train" in row["tags"]
+        ]
+        testing = [
+            row
+            for row in samples
+            if row["ground_truth"]["label"] == label and "test" in row["tags"]
+        ]
         rng.shuffle(training)
         rng.shuffle(testing)
-        if len(training) < train_per_class + validation_per_class or len(testing) < test_per_class:
+        if (
+            len(training) < train_per_class + validation_per_class
+            or len(testing) < test_per_class
+        ):
             raise ValueError("requested subset exceeds a class's official partition")
-        for split, rows in (("train", training[:train_per_class]),
-                            ("validation", training[train_per_class:train_per_class + validation_per_class]),
-                            ("test", testing[:test_per_class])):
+        for split, rows in (
+            ("train", training[:train_per_class]),
+            (
+                "validation",
+                training[train_per_class : train_per_class + validation_per_class],
+            ),
+            ("test", testing[:test_per_class]),
+        ):
             for row in rows:
                 source_path = row["filepath"]
-                selected.append({"split": split, "label": label, "source_path": source_path,
-                                 "source_sample_id": row["_id"]["$oid"],
-                                 "path": str(Path(split) / label / Path(source_path).name)})
-    config = {"seed": seed, "train_per_class": train_per_class,
-              "validation_per_class": validation_per_class, "test_per_class": test_per_class}
+                selected.append(
+                    {
+                        "split": split,
+                        "label": label,
+                        "source_path": source_path,
+                        "source_sample_id": row["_id"]["$oid"],
+                        "path": str(Path(split) / label / Path(source_path).name),
+                    }
+                )
+    config = {
+        "seed": seed,
+        "train_per_class": train_per_class,
+        "validation_per_class": validation_per_class,
+        "test_per_class": test_per_class,
+    }
     out.mkdir(parents=True, exist_ok=True)
-    plan = {"repository": REPOSITORY, "revision": REVISION, "config": config,
-            "metadata_sha256": hashlib.sha256(metadata).hexdigest(), "labels": labels,
-            "selection": selected}
+    plan = {
+        "repository": REPOSITORY,
+        "revision": REVISION,
+        "config": config,
+        "metadata_sha256": hashlib.sha256(metadata).hexdigest(),
+        "labels": labels,
+        "selection": selected,
+    }
     plan_path = out / "selection.json"
     if plan_path.exists() and json.loads(plan_path.read_text()) != plan:
         raise ValueError("existing subset selection differs")
@@ -85,11 +120,14 @@ def prepare(out, cache, seed=7, train_per_class=40, validation_per_class=10, tes
         if previous is not None and previous != row["split"]:
             raise ValueError("identical image content across selected partitions")
         hashes[row["sha256"]] = row["split"]
-    source = {**plan, "selection": records,
-              "original_dataset": "https://www.kaggle.com/datasets/datamunge/sign-language-mnist",
-              "dataset_card": f"https://huggingface.co/datasets/{REPOSITORY}/blob/{REVISION}/README.md",
-              "split_policy": "Stratified seeded train/validation from official train; test from official test. No signer IDs available.",
-              "limitations": "Augmented/related captures may cross partitions; not subject-disjoint. JPEG conversion differs from original CSV pixels."}
+    source = {
+        **plan,
+        "selection": records,
+        "original_dataset": "https://www.kaggle.com/datasets/datamunge/sign-language-mnist",
+        "dataset_card": f"https://huggingface.co/datasets/{REPOSITORY}/blob/{REVISION}/README.md",
+        "split_policy": "Stratified seeded train/validation from official train; test from official test. No signer IDs available.",
+        "limitations": "Augmented/related captures may cross partitions; not subject-disjoint. JPEG conversion differs from original CSV pixels.",
+    }
     (out / "source.json").write_text(json.dumps(source, indent=2) + "\n")
     print(out / "source.json")
 
