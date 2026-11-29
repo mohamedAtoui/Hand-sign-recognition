@@ -1,49 +1,67 @@
 # Hand-sign Recognition
 
-This repository contains a hand-sign recognition model. The model is designed to recognize and classify various hand signs. It can be used for various applications such as sign language recognition, gesture-based controls, and more.
+An educational CNN baseline for classifying **static hand images**. Train on
+labelled folders, evaluate on a separate test partition, and predict one image
+with the same preprocessing and saved label order.
 
-## Table of Contents
+## Status
 
-- [Features](#features)
-- [Setup Instructions](#setup-instructions)
-- [Usage Examples](#usage-examples)
-- [Notes](#notes)
+The original TensorFlow graph is incomplete: `model/saved_model.pb` has no
+variable checkpoint, and TensorFlow cannot load it. Its labels, preprocessing,
+and accuracy are unverified. [Artifact audit](docs/legacy-model.md) records the
+actual load failure. The new pipeline trains its own complete `.keras` model.
 
-## Features
+No trained replacement or real held-out accuracy is published. Tests use small
+synthetic images to verify code, not recognition quality. This is not a complete
+sign-language recogniser; static classification does not model motion or grammar.
 
-- Hand-sign recognition
-- Classification of various hand signs
-- Can be used for various applications
+## Setup
 
-## Setup Instructions
+Use Python 3.11 and [uv](https://docs.astral.sh/uv/).
 
-To set up the hand-sign recognition model, follow the steps below:
-
-1. Clone the repository:
-
-```
-git clone https://github.com/your-username/Hand-sign-recognition.git
-```
-
-2. Navigate to the `model` directory:
-
-```
-cd Hand-sign-recognition/model
+```bash
+uv sync --locked --group dev
+uv run pytest
 ```
 
-3. Follow the instructions in the `ReadMe.md` file to set up and train the model.
+## Prepare images
 
-## Usage Examples
+Create explicit partitions with matching class folders:
 
-Here are some examples of how to use the hand-sign recognition model:
+```text
+data/signs/
+  train/A/*.jpg        train/B/*.jpg
+  validation/A/*.jpg   validation/B/*.jpg
+  test/A/*.jpg         test/B/*.jpg
+```
 
-- To recognize hand signs in real-time, you can use a camera and a gesture recognition library to capture and classify hand signs.
-- To recognize hand signs in pre-recorded videos, you can use a video processing library to extract frames and classify hand signs.
-- To create a sign language recognition system, you can combine the hand-sign recognition model with a speech recognition library and a text-to-speech library.
+Folder names become labels, sorted alphabetically and saved with the model.
+Keep people and recording sessions separate across partitions. The loader rejects
+identical file content across splits; it cannot detect related frames or signers.
+See [dataset notes](docs/dataset.md) for the original dataset link and limitations.
 
-## Notes
+## Train and predict
 
-- The hand-sign recognition model is trained on a limited dataset, so it may not recognize all hand signs with high accuracy.
-- You can improve the model's accuracy by collecting and labeling more hand sign data and retraining the model.
-- The model is implemented in Python, so you need to have Python installed on your computer to use the model.
-- You can use libraries such as OpenCV, TensorFlow, and PyTorch to implement the hand-sign recognition system.
+```bash
+uv run python -m handsigns.train \
+  --data data/signs --out outputs/baseline --epochs 10 --seed 7
+uv run python -m handsigns.predict \
+  --checkpoint outputs/baseline/classifier.keras --image example.jpg
+```
+
+Images are EXIF-oriented, converted to RGB, resized to 64×64 with bilinear
+interpolation, and scaled to `[0, 1]`. Training streams images in bounded batches.
+The report saves image hashes, split membership, label order, learning curves,
+per-class recall, confusion matrix, and per-image test predictions. Output
+directories cannot be overwritten accidentally.
+
+Predicted probabilities are model scores; they are not calibrated guarantees.
+For a useful experiment, inspect errors by signer and background before trying
+a larger network. Collect or obtain a suitable dataset before reporting accuracy.
+
+## Layout
+
+- `handsigns/` — shared preprocessing, CNN, training, and inference.
+- `tests/` — preprocessing, partition checks, and model save/reload tests.
+- `docs/` — dataset guidance and the incomplete legacy-model audit.
+- `model/` — original graph retained for provenance; not used by the new pipeline.
