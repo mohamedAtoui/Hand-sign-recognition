@@ -1,49 +1,71 @@
 # Hand-sign Recognition
 
-This repository contains a hand-sign recognition model. The model is designed to recognize and classify various hand signs. It can be used for various applications such as sign language recognition, gesture-based controls, and more.
+An educational CNN baseline for classifying **static hand images**. Train on
+labelled folders, evaluate a separate test partition, and predict one image
+with the same preprocessing and saved label order.
 
-## Table of Contents
+## Results and scope
 
-- [Features](#features)
-- [Setup Instructions](#setup-instructions)
-- [Usage Examples](#usage-examples)
-- [Notes](#notes)
+A small real ASL-MNIST run achieved **259/480 correct (53.96%)**, macro F1 0.5285,
+after eight CPU epochs on 960 training images. The balanced majority baseline is
+20/480 (4.17%). [Experiment and raw results](results/asl-mnist-small/README.md)
+include class metrics, predictions, exact splits, and a checkpoint manifest.
+Signer IDs are unavailable; related captures may cross partitions. These results
+do not establish performance on new signers, camera footage, or full sign language.
 
-## Features
+The original `model/saved_model.pb` lacks its variable checkpoint and cannot load.
+Its labels and accuracy remain unverified; see the [artifact audit](docs/legacy-model.md).
+The new pipeline trains a complete replacement `.keras` model.
 
-- Hand-sign recognition
-- Classification of various hand signs
-- Can be used for various applications
+## Setup and example
 
-## Setup Instructions
+Use Python 3.11 and [uv](https://docs.astral.sh/uv/).
 
-To set up the hand-sign recognition model, follow the steps below:
-
-1. Clone the repository:
-
+```bash
+uv sync --locked --group dev
+uv run pytest
+uv run python -m handsigns.prepare_mnist
+uv run python -m handsigns.train --data data/asl-mnist-small \
+  --out outputs/asl-mnist-small-v1 --epochs 8 --batch-size 32 --seed 7
+uv run python -m handsigns.predict \
+  --checkpoint outputs/asl-mnist-small-v1/classifier.keras \
+  --image examples/asl-mnist-A.jpg
 ```
-git clone https://github.com/your-username/Hand-sign-recognition.git
+
+The downloader obtains a pinned public subset without API keys. It records
+source IDs and hashes; the run configuration is in `configs/asl-mnist-small.json`.
+Training reports learning curves, per-class precision/recall/F1, a confusion
+matrix, and every test prediction. Output directories cannot be overwritten.
+
+## Use your own data
+
+Create explicit partitions with matching class folders:
+
+```text
+data/signs/
+  train/A/*.jpg        train/B/*.jpg
+  validation/A/*.jpg   validation/B/*.jpg
+  test/A/*.jpg         test/B/*.jpg
 ```
 
-2. Navigate to the `model` directory:
+Folder names become labels, sorted alphabetically and saved with the model.
+Keep people and recording sessions separate across partitions. The loader rejects
+identical file content across splits; it cannot identify related frames or signers.
+See [dataset notes](docs/dataset.md) for provenance and evaluation limits.
 
+```bash
+uv run python -m handsigns.train \
+  --data data/signs --out outputs/custom --epochs 10 --seed 7
 ```
-cd Hand-sign-recognition/model
-```
 
-3. Follow the instructions in the `ReadMe.md` file to set up and train the model.
+Images are EXIF-oriented, converted to RGB, resized to 64×64 with bilinear
+interpolation, and scaled to `[0, 1]`. Training streams bounded batches.
+Probabilities are uncalibrated model scores. Inspect errors before enlarging the
+network or reporting performance on a different image source.
 
-## Usage Examples
+## Layout
 
-Here are some examples of how to use the hand-sign recognition model:
-
-- To recognize hand signs in real-time, you can use a camera and a gesture recognition library to capture and classify hand signs.
-- To recognize hand signs in pre-recorded videos, you can use a video processing library to extract frames and classify hand signs.
-- To create a sign language recognition system, you can combine the hand-sign recognition model with a speech recognition library and a text-to-speech library.
-
-## Notes
-
-- The hand-sign recognition model is trained on a limited dataset, so it may not recognize all hand signs with high accuracy.
-- You can improve the model's accuracy by collecting and labeling more hand sign data and retraining the model.
-- The model is implemented in Python, so you need to have Python installed on your computer to use the model.
-- You can use libraries such as OpenCV, TensorFlow, and PyTorch to implement the hand-sign recognition system.
+- `handsigns/` — preprocessing, CNN, dataset preparation, training, and inference.
+- `configs/`, `results/`, `examples/` — frozen experiment and measured outputs.
+- `tests/`, `docs/` — checks, dataset guidance, and the legacy-model audit.
+- `model/` — original incomplete graph, retained for provenance.

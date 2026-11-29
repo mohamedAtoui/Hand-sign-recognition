@@ -1,0 +1,51 @@
+{
+  "dataset": {
+    "repository": "Voxel51/American-Sign-Language-MNIST",
+    "revision": "c0a9f9973390ce7e708557f1c1a27465cce103b8",
+    "metadata_sha256": "2612b5eb8e027cdfaf38a0bb382dc4cc83052334d112a09e1e91a920851ca852",
+    "seed": 7,
+    "train_per_class": 40,
+    "validation_per_class": 10,
+    "test_per_class": 20
+  },
+  "training": {
+    "epochs": 8,
+    "batch_size": 32,
+    "seed": 7,
+    "optimizer": "adam",
+    "learning_rate": 0.001,
+    "model": "handsigns.model.build_model",
+    "selection": "Fixed final epoch; no hyperparameter search or test-based model selection."
+  },
+  "evaluation": {
+    "test_per_class": 20,
+    "test_count": 480,
+    "labels": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "K",
+      "L",
+      "M",
+      "N",
+      "O",
+      "P",
+      "Q",
+      "R",
+      "S",
+      "T",
+      "U",
+      "V",
+      "W",
+      "X",
+      "Y"
+    ],
+    "limitations": "Augmented/related captures may cross partitions; not subject-disjoint. JPEG conversion differs from original CSV pixels."
+  }
+}
