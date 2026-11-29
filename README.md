@@ -1,30 +1,43 @@
 # Hand-sign Recognition
 
 An educational CNN baseline for classifying **static hand images**. Train on
-labelled folders, evaluate on a separate test partition, and predict one image
+labelled folders, evaluate a separate test partition, and predict one image
 with the same preprocessing and saved label order.
 
-## Status
+## Results and scope
 
-The original TensorFlow graph is incomplete: `model/saved_model.pb` has no
-variable checkpoint, and TensorFlow cannot load it. Its labels, preprocessing,
-and accuracy are unverified. [Artifact audit](docs/legacy-model.md) records the
-actual load failure. The new pipeline trains its own complete `.keras` model.
+A small real ASL-MNIST run achieved **259/480 correct (53.96%)**, macro F1 0.5285,
+after eight CPU epochs on 960 training images. The balanced majority baseline is
+20/480 (4.17%). [Experiment and raw results](results/asl-mnist-small/README.md)
+include class metrics, predictions, exact splits, and a checkpoint manifest.
+Signer IDs are unavailable; related captures may cross partitions. These results
+do not establish performance on new signers, camera footage, or full sign language.
 
-No trained replacement or real held-out accuracy is published. Tests use small
-synthetic images to verify code, not recognition quality. This is not a complete
-sign-language recogniser; static classification does not model motion or grammar.
+The original `model/saved_model.pb` lacks its variable checkpoint and cannot load.
+Its labels and accuracy remain unverified; see the [artifact audit](docs/legacy-model.md).
+The new pipeline trains a complete replacement `.keras` model.
 
-## Setup
+## Setup and example
 
 Use Python 3.11 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync --locked --group dev
 uv run pytest
+uv run python -m handsigns.prepare_mnist
+uv run python -m handsigns.train --data data/asl-mnist-small \
+  --out outputs/asl-mnist-small-v1 --epochs 8 --batch-size 32 --seed 7
+uv run python -m handsigns.predict \
+  --checkpoint outputs/asl-mnist-small-v1/classifier.keras \
+  --image examples/asl-mnist-A.jpg
 ```
 
-## Prepare images
+The downloader obtains a pinned public subset without API keys. It records
+source IDs and hashes; the run configuration is in `configs/asl-mnist-small.json`.
+Training reports learning curves, per-class precision/recall/F1, a confusion
+matrix, and every test prediction. Output directories cannot be overwritten.
+
+## Use your own data
 
 Create explicit partitions with matching class folders:
 
@@ -37,31 +50,22 @@ data/signs/
 
 Folder names become labels, sorted alphabetically and saved with the model.
 Keep people and recording sessions separate across partitions. The loader rejects
-identical file content across splits; it cannot detect related frames or signers.
-See [dataset notes](docs/dataset.md) for the original dataset link and limitations.
-
-## Train and predict
+identical file content across splits; it cannot identify related frames or signers.
+See [dataset notes](docs/dataset.md) for provenance and evaluation limits.
 
 ```bash
 uv run python -m handsigns.train \
-  --data data/signs --out outputs/baseline --epochs 10 --seed 7
-uv run python -m handsigns.predict \
-  --checkpoint outputs/baseline/classifier.keras --image example.jpg
+  --data data/signs --out outputs/custom --epochs 10 --seed 7
 ```
 
 Images are EXIF-oriented, converted to RGB, resized to 64×64 with bilinear
-interpolation, and scaled to `[0, 1]`. Training streams images in bounded batches.
-The report saves image hashes, split membership, label order, learning curves,
-per-class recall, confusion matrix, and per-image test predictions. Output
-directories cannot be overwritten accidentally.
-
-Predicted probabilities are model scores; they are not calibrated guarantees.
-For a useful experiment, inspect errors by signer and background before trying
-a larger network. Collect or obtain a suitable dataset before reporting accuracy.
+interpolation, and scaled to `[0, 1]`. Training streams bounded batches.
+Probabilities are uncalibrated model scores. Inspect errors before enlarging the
+network or reporting performance on a different image source.
 
 ## Layout
 
-- `handsigns/` — shared preprocessing, CNN, training, and inference.
-- `tests/` — preprocessing, partition checks, and model save/reload tests.
-- `docs/` — dataset guidance and the incomplete legacy-model audit.
-- `model/` — original graph retained for provenance; not used by the new pipeline.
+- `handsigns/` — preprocessing, CNN, dataset preparation, training, and inference.
+- `configs/`, `results/`, `examples/` — frozen experiment and measured outputs.
+- `tests/`, `docs/` — checks, dataset guidance, and the legacy-model audit.
+- `model/` — original incomplete graph, retained for provenance.

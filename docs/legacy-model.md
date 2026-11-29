@@ -28,5 +28,6 @@ not silently treat it as a working pretrained classifier.
 
 The new pipeline saves a complete native Keras checkpoint and reloads it before
 evaluating the test set. Its tests verify a clean save/load/predict round trip.
-No real hand-image dataset was available for a replacement training/evaluation
-run, so no held-out accuracy is claimed.
+A separate [ASL-MNIST experiment](../results/asl-mnist-small/README.md) now
+provides measured results and a complete replacement checkpoint. It does not
+restore or validate the original graph.
